@@ -41,8 +41,8 @@ export default function LoginPage() {
         onSubmit={handleSubmit}
         className="bg-white p-8 rounded-2xl shadow-md w-full max-w-sm"
       >
-        <h1 className="text-2xl font-bold mb-6 text-center text-gray-800">
-          Masuk ke DadakApp
+        <h1 className="mb-6 text-center text-3xl font-bold text-gray-800">
+          Masuk ke <span className="text-blue-600">DadakApp</span>
         </h1>
 
         {message && (
@@ -56,7 +56,7 @@ export default function LoginPage() {
 
         <div className="mb-4">
           <label className="block text-sm font-medium mb-1 text-gray-700">
-            email
+            Email
           </label>
           <input
             type="text"
@@ -90,7 +90,7 @@ export default function LoginPage() {
 
         <p className="text-center text-sm text-gray-600 mt-4">
           Belum punya akun?{" "}
-          <a href="/register" className="text-blue-600 hover:underline">
+          <a href="/auth/register" className="text-blue-600 hover:underline">
             Daftar di sini
           </a>
         </p>

@@ -101,7 +101,7 @@ export default function RegisterPage() {
 
         <p className="mt-6 text-center text-sm text-gray-600">
           Sudah punya akun?{' '}
-          <a href="/login" className="font-medium text-blue-600 hover:underline">
+          <a href="/auth/login" className="font-medium text-blue-600 hover:underline">
             Masuk di sini
           </a>
         </p>
