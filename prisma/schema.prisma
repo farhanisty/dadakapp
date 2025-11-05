@@ -9,10 +9,54 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
+  id        String      @id @default(uuid())
   name      String
-  email     String   @unique
+  email     String      @unique
   password  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  // Relasi
+  sentMessages    Message[]   @relation("SentMessages")
+  receivedMessages Message[]  @relation("ReceivedMessages")
+  chatParticipants ChatParticipant[]
+}
+
+model Chat {
+  id          String             @id @default(uuid())
+  isGroup     Boolean            @default(false)
+  name        String?            // jika grup, bisa ada nama grup
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  // relasi ke participant & message
+  participants ChatParticipant[]
+  messages     Message[]
+}
+
+model ChatParticipant {
+  id        String   @id @default(uuid())
+  userId    String
+  chatId    String
+  joinedAt  DateTime @default(now())
+
+  // relasi
+  user User @relation(fields: [userId], references: [id])
+  chat Chat @relation(fields: [chatId], references: [id])
+
+  @@unique([userId, chatId]) // supaya 1 user tidak join chat yang sama dua kali
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  chatId      String
+  senderId    String
+  receiverId  String
+  content     String
+  createdAt   DateTime @default(now())
+
+  // relasi
+  chat    Chat  @relation(fields: [chatId], references: [id])
+  sender  User  @relation("SentMessages", fields: [senderId], references: [id])
+  receiver User @relation("ReceivedMessages", fields: [receiverId], references: [id])
 }
