@@ -26,6 +26,7 @@ export default function LoginPage() {
         setMessage(data.error || "Terjadi kesalahan");
       } else {
         setMessage("✅ Login berhasil!");
+        localStorage.setItem("token", data.token);
         window.location.href = "/";
       }
     } catch (error) {
