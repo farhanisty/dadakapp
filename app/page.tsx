@@ -1,5 +1,6 @@
 "use client";
 
+import { generateShortName, randomGradient } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client"
 
@@ -20,26 +21,6 @@ type User = {
 const socket = io({
   path: "/api/socket",
 })
-
-function randomGradient() {
-  const colors = [
-    "from-indigo-500 to-pink-500",
-    "from-emerald-500 to-cyan-500",
-    "from-orange-500 to-red-500",
-    "from-blue-500 to-purple-500",
-    "from-yellow-400 to-amber-600",
-    "from-fuchsia-500 to-rose-500",
-  ];
-  return colors[Math.floor(Math.random() * colors.length)];
-}
-
-function generateShortName(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/);
-  if (parts.length === 1) {
-    return parts[0].substring(0, 2).toUpperCase();
-  }
-  return (parts[0][0] + parts[1][0]).toUpperCase();
-}
 
 export default function ChatPage() {
   const [currentUser, setCurrentUser] = useState<User | null>(null)
@@ -188,6 +169,17 @@ export default function ChatPage() {
 
   }
 
+  if (loadingUser) {
+    return (
+      <main className="fixed inset-0 bg-gray-100 flex justify-center items-center">
+        <section className="flex flex-col gap-4 items-center">
+          <h1 className="text-blue-600 font-bold text-5xl">DadakApp</h1>
+          <h2 className="text-gray-600 font-semibold">Load Chat....</h2>
+        </section>
+      </main>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gray-100">
       <div className="mx-auto h-screen grid grid-cols-12 gap-4 p-4">
@@ -201,7 +193,7 @@ export default function ChatPage() {
           <div className="flex flex-col gap-3 overflow-y-auto">
             {/* contoh kontak */}
             {users.map((user) => (
-              <div key={user.id} className={`flex items-center gap-3 rounded-lg p-2 ${user.id === receiver?.id ? 'bg-red-200' : 'hover:bg-gray-50'}`} onClick={() => { startChat(user.id) }}>
+              <div key={user.id} className={`cursor-pointer flex items-center gap-3 rounded-lg p-2 ${user.id === receiver?.id ? 'bg-red-200' : 'hover:bg-gray-50'}`} onClick={() => { startChat(user.id) }}>
                 <div className={`h-12 w-12 flex-none rounded-full bg-gradient-to-br ${randomGradient()} p-0.5`}>
                   <div className="h-full w-full rounded-full bg-white/10 flex items-center justify-center text-white font-semibold">{generateShortName(user.name)}</div>
                 </div>
