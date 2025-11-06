@@ -21,15 +21,34 @@ const socket = io({
   path: "/api/socket",
 })
 
+function randomGradient() {
+  const colors = [
+    "from-indigo-500 to-pink-500",
+    "from-emerald-500 to-cyan-500",
+    "from-orange-500 to-red-500",
+    "from-blue-500 to-purple-500",
+    "from-yellow-400 to-amber-600",
+    "from-fuchsia-500 to-rose-500",
+  ];
+  return colors[Math.floor(Math.random() * colors.length)];
+}
+
+function generateShortName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/);
+  if (parts.length === 1) {
+    return parts[0].substring(0, 2).toUpperCase();
+  }
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
 export default function ChatPage() {
-  const [currentUser, setCurrentUser] = useState<{ id: string; name: string; email: string } | null>(null)
+  const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [users, setUsers] = useState<User[]>([])
   const [loadingUser, setLoadingUser] = useState(true)
   const [input, setInput] = useState("")
-  const [typing, setTyping] = useState(false)
   const [activeChatId, setActiveChatId] = useState<string | null>(null)
-  const [receiverId, setReceiverId] = useState<string | null>(null)
+  const [receiver, setReceiver] = useState<User | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const socketRef = useRef<any>(null) // simpan socket instance
 
@@ -116,7 +135,7 @@ export default function ChatPage() {
 
     socket.emit("send_message", {
       senderId: currentUser?.id,
-      receiverId,
+      receiverId: receiver?.id,
       content: input,
       chatId: activeChatId, // nanti ambil dari DB
     })
@@ -126,9 +145,20 @@ export default function ChatPage() {
     setTyping(false);
   }
 
+  const getUserById = async (userId: string) => {
+    const res = await fetch(`/api/user/${userId}`);
+
+    const data = await res.json();
+
+    return data;
+  }
+
   const startChat = async (receiverId: string) => {
-    setReceiverId(receiverId);
+    const friend = await getUserById(receiverId);
+    setReceiver(friend);
+
     console.log("Memulai chat dengan:", receiverId);
+
     const res = await fetch("/api/chat/get-or-create", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -164,20 +194,20 @@ export default function ChatPage() {
         {/* Sidebar kontak */}
         <aside className="col-span-3 hidden flex-col rounded-2xl bg-white p-4 shadow-md md:flex">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Chats</h2>
+            <h2 className="text-lg text-black font-semibold">Chats</h2>
             <button className="rounded-md bg-blue-600 px-3 py-1 text-sm text-white">New</button>
           </div>
 
           <div className="flex flex-col gap-3 overflow-y-auto">
             {/* contoh kontak */}
             {users.map((user) => (
-              <div key={user.id} className={`flex items-center gap-3 rounded-lg p-2 ${user.id === receiverId ? 'bg-red-200' : ''} hover:bg-gray-50`} onClick={() => { startChat(user.id) }}>
-                <div className="h-12 w-12 flex-none rounded-full bg-gradient-to-br from-indigo-500 to-pink-500 p-0.5">
-                  <div className="h-full w-full rounded-full bg-white/10 flex items-center justify-center text-white font-semibold">A</div>
+              <div key={user.id} className={`flex items-center gap-3 rounded-lg p-2 ${user.id === receiver?.id ? 'bg-red-200' : 'hover:bg-gray-50'}`} onClick={() => { startChat(user.id) }}>
+                <div className={`h-12 w-12 flex-none rounded-full bg-gradient-to-br ${randomGradient()} p-0.5`}>
+                  <div className="h-full w-full rounded-full bg-white/10 flex items-center justify-center text-white font-semibold">{generateShortName(user.name)}</div>
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between">
-                    <div className="font-medium">{user.name}</div>
+                    <div className="font-medium text-black">{user.name}</div>
                     <div className="text-xs text-gray-400">09:10</div>
                   </div>
                   <div className="text-sm text-gray-500">online</div>
@@ -193,10 +223,10 @@ export default function ChatPage() {
           <header className="flex items-center justify-between border-b p-4">
             <div className="flex items-center gap-3">
               <div className="h-12 w-12 flex-none rounded-full bg-gradient-to-br from-green-400 to-teal-500 p-0.5">
-                <div className="h-full w-full rounded-full bg-white/10 flex items-center justify-center text-white font-semibold">B</div>
+                <div className="h-full w-full rounded-full bg-white/10 flex items-center justify-center text-white font-semibold">{generateShortName(receiver ? receiver.name : "N")}</div>
               </div>
               <div>
-                <div className="text-sm font-semibold">BRIAN</div>
+                <div className="text-sm text-black font-semibold">{receiver ? receiver.name : 'NoNe'}</div>
                 <div className="text-xs text-gray-500">online</div>
               </div>
             </div>
@@ -207,7 +237,7 @@ export default function ChatPage() {
           </header>
 
           {/* Messages area */}
-          <div ref={scrollRef} className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <div ref={scrollRef} className="flex h-[80vh] flex-col gap-4 overflow-y-auto p-4">
             {messages.map((m) => (
               <div key={m.id} className={`flex ${m.fromMe ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[70%] relative rounded-xl px-4 py-2 text-sm ${m.fromMe ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-800"}`}>
@@ -222,7 +252,6 @@ export default function ChatPage() {
 
           {/* Typing indicator */}
           <div className="border-t p-4">
-            <div className="mb-2 text-xs text-gray-500">{typing ? "BRIAN sedang mengetik..." : ""}</div>
 
             <div className="flex items-center gap-3">
               <button className="rounded-lg p-2 hover:bg-gray-100">
