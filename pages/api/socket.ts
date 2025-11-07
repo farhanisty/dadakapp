@@ -4,6 +4,7 @@ import { Server as IOServer } from "socket.io"
 import { Server as HTTPServer } from "http"
 import { prisma } from "@/lib/prisma"
 import { encrypt } from "@/lib/crypto"
+import { supabase } from "@/config/supabase"
 
 // karena Next.js app router tidak support socket secara native,
 // kita buat manual seperti ini:
@@ -15,6 +16,7 @@ export const config = {
 
 export default function handler(req: NextApiRequest, res: NextApiResponseServerIO) {
   if (!res.socket.server.io) {
+    console.log(supabase);
     console.log("🔌 Membuat instance Socket.IO baru...")
 
     const httpServer: HTTPServer = res.socket.server as any
