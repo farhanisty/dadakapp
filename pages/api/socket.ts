@@ -53,6 +53,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponseServerI
             chatId: data.chatId,
             senderId,
             receiverId,
+            type: data.messageType,
             content: encryptedContent,
           },
         })

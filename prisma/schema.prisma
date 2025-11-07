@@ -52,6 +52,7 @@ model Message {
   chatId      String
   senderId    String
   receiverId  String
+  type        MessageType @default(TEXT)
   content     String
   createdAt   DateTime @default(now())
 
@@ -59,4 +60,10 @@ model Message {
   chat    Chat  @relation(fields: [chatId], references: [id])
   sender  User  @relation("SentMessages", fields: [senderId], references: [id])
   receiver User @relation("ReceivedMessages", fields: [receiverId], references: [id])
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  FILE
 }

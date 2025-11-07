@@ -10,6 +10,7 @@ type Message = {
   fromMe: boolean;
   text: string;
   time: string;
+  messageType: string;
 };
 
 type User = {
@@ -85,6 +86,7 @@ export default function ChatPage() {
           id: msg.id,
           fromMe: msg.senderId === currentUser.id,
           text: msg.content,
+          messageType: msg.type,
           time: new Date(msg.createdAt).toLocaleTimeString(),
         }
         setMessages((prev) => [...prev, formatted])
@@ -111,6 +113,7 @@ export default function ChatPage() {
       id: String(Date.now()),
       fromMe: true,
       text: input.trim(),
+      messageType: "TEXT",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
@@ -157,7 +160,7 @@ export default function ChatPage() {
     const resMessages = await fetch(`/api/message/${data.chatId}`)
     const dataMessages = await resMessages.json();
 
-    const formatted: Message[] = dataMessages.map((msg) => ({
+    const formatted: Message[] = dataMessages.map((msg: any) => ({
       id: msg.id,
       fromMe: msg.senderId === currentUser?.id,
       text: msg.content,
