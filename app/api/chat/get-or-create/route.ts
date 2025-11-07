@@ -12,8 +12,6 @@ export async function POST(req: Request) {
       )
     }
 
-    console.log(prisma);
-
     // cek apakah sudah ada chat antara userA dan userB
     const existingChat = await prisma.chat.findFirst({
       where: {
