@@ -3,7 +3,8 @@
 import { generateShortName, randomGradient } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client"
-
+import { Dialog } from "radix-ui";
+import { Upload } from "lucide-react";
 
 type Message = {
   id: string;
@@ -24,6 +25,7 @@ const socket = io({
 })
 
 export default function ChatPage() {
+  const [openSteganoModal, setOpenSteganoModal] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [users, setUsers] = useState<User[]>([])
@@ -251,9 +253,8 @@ export default function ChatPage() {
               <div className="border-t p-4">
 
                 <div className="flex items-center gap-3">
-                  <button className="rounded-lg p-2 hover:bg-gray-100">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 10l4.553-2.276A2 2 0 0122 9.618V14a2 2 0 01-1.447 1.947L15 18M4 6h16M4 6v12a2 2 0 002 2h12" /></svg>
-                  </button>
+                  <DialogStegano />
+
 
                   <input
                     value={input}
@@ -263,7 +264,7 @@ export default function ChatPage() {
                     className="flex-1 text-black rounded-full border border-gray-200 px-4 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
 
-                  <button onClick={sendMessage} className="ml-2 rounded-full bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">Kirim</button>
+                  <button onClick={sendMessage} className="ml-2 cursor-pointer rounded-full bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">Kirim</button>
                 </div>
               </div>
             </>
@@ -273,4 +274,104 @@ export default function ChatPage() {
     </div >
   );
 }
+
+
+const DialogStegano = () => {
+
+  const fileInputRef = useRef(null);
+  const [preview, setPreview] = useState(null);
+
+  const handleClick = () => fileInputRef.current.click();
+
+  const handleChange = (e: any) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Preview gambar kalau image
+    if (file.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onload = () => setPreview(reader.result);
+      reader.readAsDataURL(file);
+    } else {
+      setPreview(null);
+    }
+  };
+
+
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger asChild>
+        <button className="inline-flex h-[35px] items-center justify-center rounded bg-violet4 px-[15px] font-medium leading-none text-violet11 outline-none outline-offset-1 hover:bg-mauve3 focus-visible:outline-2 focus-visible:outline-violet6 select-none">
+          Edit profile
+        </button>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 bg-[rgba(0,0,0,.4)] data-[state=open]:animate-overlayShow" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 max-h-[85vh] w-[90vw] max-w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-md bg-white text-black p-[25px] shadow-[var(--shadow-6)] focus:outline-none data-[state=open]:animate-contentShow">
+          <Dialog.Title className="m-0 mb-5 text-[17px] font-medium text-mauve12">
+            Send Steganographic Message
+          </Dialog.Title>
+          <fieldset className="mb-[15px]">
+            <div className="flex items-center gap-5 justify-center">
+              {/* Tombol Custom */}
+              <button
+                onClick={handleClick}
+                className="flex flex-col items-center justify-center w-40 h-40 rounded-2xl border-2 border-dashed border-gray-400 hover:border-indigo-500 hover:bg-indigo-50 transition cursor-pointer"
+              >
+                <Upload size={40} className="text-gray-500" />
+                <span className="text-sm text-gray-600 mt-2">Upload File</span>
+              </button>
+
+              {/* Input file disembunyikan */}
+              <input
+                type="file"
+                accept="image/*"
+                ref={fileInputRef}
+                onChange={handleChange}
+                className="hidden"
+              />
+
+              {/* Preview */}
+              {preview && (
+                <div className="mt-3 w-40 h-40">
+                  <img
+                    src={preview}
+                    alt="preview"
+                    className="rounded-lg shadow-md object-cover w-40 h-40"
+                  />
+                </div>
+              )}
+            </div>
+          </fieldset>
+          <fieldset className="mb-[15px] flex items-center gap-5">
+
+            <label
+              className="w-[90px] text-right text-[15px] text-violet11"
+              htmlFor="name"
+            >
+              Message
+            </label>
+            <input
+              className="inline-flex h-[35px] w-full flex-1 items-center justify-center rounded px-2.5 text-[15px] leading-none text-violet11 shadow-[0_0_0_1px] shadow-violet7 outline-none focus:shadow-[0_0_0_2px] focus:shadow-violet8"
+              id="name"
+              defaultValue="Kripto Asik Nih"
+            />
+          </fieldset>
+          <div className="mt-[25px] flex justify-end">
+            <Dialog.Close asChild>
+              <button className="ml-2 rounded-full bg-blue-600 cursor-pointer px-4 py-2 text-white hover:bg-blue-700">Kirim</button>
+            </Dialog.Close>
+          </div>
+          <Dialog.Close asChild>
+            <button
+              className="absolute right-2.5 top-2.5 inline-flex size-[25px] appearance-none items-center justify-center rounded-full text-violet11 bg-gray3 hover:bg-violet4 focus:shadow-[0_0_0_2px] focus:shadow-violet7 focus:outline-none"
+              aria-label="Close"
+            >
+            </button>
+          </Dialog.Close>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+};
 
