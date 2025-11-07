@@ -3,6 +3,7 @@ import { NextApiResponseServerIO } from "@/types/next"
 import { Server as IOServer } from "socket.io"
 import { Server as HTTPServer } from "http"
 import { prisma } from "@/lib/prisma"
+import { encrypt } from "@/lib/crypto"
 
 // karena Next.js app router tidak support socket secara native,
 // kita buat manual seperti ini:
@@ -41,13 +42,16 @@ export default function handler(req: NextApiRequest, res: NextApiResponseServerI
       socket.on("send_message", async (data) => {
         const { senderId, receiverId, content } = data
 
+        const encryptedContent = encrypt(content);
+        console.log(`🔐 Pesan terenkripsi: ${encryptedContent}`)
+
         // simpan ke DB
         const message = await prisma.message.create({
           data: {
             chatId: data.chatId,
             senderId,
             receiverId,
-            content,
+            content: encryptedContent,
           },
         })
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { decrypt } from "@/lib/crypto"
 
 export async function GET(
   req: Request,
@@ -18,7 +19,7 @@ export async function GET(
     }
 
     // ambil pesan berdasarkan chatId
-    const messages = await prisma.message.findMany({
+    const encryptedMessage = await prisma.message.findMany({
       where: { chatId },
       orderBy: { createdAt: "asc" }, // urutkan dari yang paling lama
       include: {
@@ -31,7 +32,16 @@ export async function GET(
       },
     })
 
-    return NextResponse.json(messages)
+    console.log("Encrypted messages:", encryptedMessage)
+
+    const decryptedMessages = encryptedMessage.map((msg) => {
+      return {
+        ...msg,
+        content: decrypt(msg.content)
+      }
+    });
+
+    return NextResponse.json(decryptedMessages);
   } catch (err: any) {
     console.error("Error fetching messages:", err)
     return NextResponse.json(
