@@ -58,6 +58,9 @@ export default function handler(req: NextApiRequest, res: NextApiResponseServerI
           },
         })
 
+        message.content = content; // kembalikan ke pesan asli untuk dikirim ke penerima
+        console.log(message)
+
         // kirim ke penerima
         io.to(receiverId).emit("receive_message", message)
       })
