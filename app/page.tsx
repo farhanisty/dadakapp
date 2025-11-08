@@ -3,6 +3,7 @@
 import { generateShortName, randomGradient } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client"
+import { isLogin } from "@/lib/auth";
 import { DialogStegano } from "./DialogStegano";
 
 type Message = {
@@ -36,15 +37,14 @@ export default function ChatPage() {
 
   useEffect(() => {
     const fetchCurrentUser = async () => {
-      const token = localStorage.getItem("token")
-      if (!token) return
+      const me = await isLogin();
+      console.log("ini jalan gak seih");
+      console.log(me)
 
-      const res = await fetch("/api/auth/me", {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      if (!res.ok) return
+      if (!me) {
+        window.location.href = "/auth/login"
+      }
 
-      const me = await res.json()
       setCurrentUser(me) // simpan di state
     }
 
@@ -106,14 +106,15 @@ export default function ChatPage() {
   }, [messages])
 
 
-  const sendMessage = (messageText: string) => {
+  const sendMessage = (messageText: string, messageType: string = "TEXT") => {
     if (!messageText.trim()) return;
+    console.log(messageType)
 
     const msg: Message = {
       id: String(Date.now()),
       fromMe: true,
       text: messageText,
-      messageType: "TEXT",
+      messageType: messageType,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
@@ -121,7 +122,8 @@ export default function ChatPage() {
       senderId: currentUser?.id,
       receiverId: receiver?.id,
       content: messageText,
-      chatId: activeChatId, // nanti ambil dari DB
+      messageType: messageType,
+      chatId: activeChatId,
     })
 
     setMessages((m) => [...m, msg]);
@@ -164,6 +166,7 @@ export default function ChatPage() {
       id: msg.id,
       fromMe: msg.senderId === currentUser?.id,
       text: msg.content,
+      messageType: msg.type,
       time: new Date(msg.createdAt).toLocaleTimeString(),
     }))
 
@@ -236,16 +239,26 @@ export default function ChatPage() {
             </header>
 
               <div ref={scrollRef} className="flex h-[80vh] flex-col gap-4 overflow-y-auto p-4">
-                {messages.map((m) => (
-                  <div key={m.id} className={`flex ${m.fromMe ? "justify-end" : "justify-start"}`}>
-                    <div className={`max-w-[70%] relative rounded-xl px-4 py-2 text-sm ${m.fromMe ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-800"}`}>
-                      {/* tail bubble */}
-                      <div className={`absolute ${m.fromMe ? "-right-2" : "-left-2"} top-2 h-4 w-4 rotate-45 ${m.fromMe ? "bg-blue-600" : "bg-gray-100"}`} />
-                      <div>{m.text}</div>
-                      <div className="mt-2 text-right text-xs opacity-60">{m.time}</div>
+                {messages.map((m) => {
+                  console.log(m)
+                  return (
+                    <div key={m.id} className={`flex ${m.fromMe ? "justify-end" : "justify-start"}`}>
+                      <div className={`max-w-[70%] relative rounded-xl px-4 py-2 text-sm ${m.fromMe ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-800"}`}>
+                        {/* tail bubble */}
+                        <div className={`absolute ${m.fromMe ? "-right-2" : "-left-2"} top-2 h-4 w-4 rotate-45 ${m.fromMe ? "bg-blue-600" : "bg-gray-100"}`} />
+                        {m.messageType === "TEXT" ? (
+                          <div>{m.text}</div>
+                        ) : (
+                          <div>
+                            <img src={m.text} alt="Gambar Stegano" className="max-w-full max-h-[300px] rounded-lg" />
+                            <button className="bg-gray-100 hover:bg-gray-200 rounded py-2 font-bold uppercase cursor-pointer text-gray-600 w-full">Reveal</button>
+                          </div>
+                        )}
+                        <div className="mt-2 text-right text-xs opacity-60">{m.time}</div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
 
               <div className="border-t p-4">

@@ -49,7 +49,7 @@ export const DialogStegano = ({ sendMessage }: any) => {
 
       const data = await res.json();
 
-      sendMessage(data.message.content);
+      sendMessage(data.message.content, "IMAGE");
 
       // reset
       setFile(null);
