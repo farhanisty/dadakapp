@@ -5,7 +5,6 @@ import { NextResponse } from "next/server";
 export async function POST(req: any) {
   try {
     const { imageUrl } = await req.json();
-    console.log(imageUrl)
     if (!imageUrl) {
       return NextResponse.json({ error: "imageUrl wajib dikirim" }, { status: 400 });
     }

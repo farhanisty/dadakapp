@@ -16,7 +16,6 @@ export const config = {
 
 export default function handler(req: NextApiRequest, res: NextApiResponseServerIO) {
   if (!res.socket.server.io) {
-    console.log(supabase);
     console.log("🔌 Membuat instance Socket.IO baru...")
 
     const httpServer: HTTPServer = res.socket.server as any

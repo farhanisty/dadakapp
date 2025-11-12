@@ -8,7 +8,6 @@ export async function GET(
 ) {
   try {
     const { chatId } = await params
-    console.log(chatId)
 
     // pastikan chatId valid
     if (!chatId) {
@@ -31,8 +30,6 @@ export async function GET(
         },
       },
     })
-
-    console.log("Encrypted messages:", encryptedMessage)
 
     const decryptedMessages = encryptedMessage.map((msg) => {
       return {
