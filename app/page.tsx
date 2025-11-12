@@ -261,23 +261,61 @@ export default function ChatPage() {
                   <div key={m.id} className={`flex ${m.fromMe ? "justify-end" : "justify-start"}`}>
                     <div className={`max-w-[70%] relative rounded-xl px-4 py-2 text-sm ${m.fromMe ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-800"}`}>
                       <div className={`absolute ${m.fromMe ? "-right-2" : "-left-2"} top-2 h-4 w-4 rotate-45 ${m.fromMe ? "bg-blue-600" : "bg-gray-100"}`} />
-                      {m.messageType === "TEXT" ? (
-                        <div>{m.text}</div>
-                      ) : (
-                        <div>
-                          <img src={m.text} alt="Gambar Stegano" className="max-w-full max-h-[300px] rounded-lg" />
-                          <button
-                            onClick={() => handleReveal(m)}
-                            disabled={revealing[m.id]}
-                            className="bg-gray-100 hover:bg-gray-200 rounded py-2 font-bold uppercase cursor-pointer text-gray-600 w-full"
-                          >
-                            {revealing[m.id] ? "Loading..." : "Reveal"}
-                          </button>
-                          {revealedMessages[m.id] && (
-                            <div className="mt-2 text-xs text-gray-700 break-words bg-gray-50 p-2 rounded-lg">
-                              {revealedMessages[m.id]}
-                            </div>
-                          )}
+                      {m.messageType === "IMAGE" && (
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mt-2">
+                          <img
+                            src={m.text}
+                            alt="Gambar Stegano"
+                            className="max-w-full max-h-[300px] object-contain rounded-t-xl"
+                          />
+                          <div className="p-3 flex flex-col gap-2">
+                            <button
+                              onClick={() => handleReveal(m)}
+                              disabled={revealing[m.id]}
+                              className="bg-blue-50 hover:bg-blue-100 text-blue-600 font-semibold py-2 rounded-md transition text-sm"
+                            >
+                              {revealing[m.id] ? "Memproses..." : "Reveal Pesan Tersembunyi"}
+                            </button>
+                            {revealedMessages[m.id] && (
+                              <div className="bg-gray-50 text-gray-700 p-2 rounded-md text-xs border border-gray-100 break-words">
+                                {revealedMessages[m.id]}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {m.messageType === "FILE" && (
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center gap-4 mt-2 hover:shadow-md transition">
+                          <div className="flex items-center justify-center w-12 h-12 bg-blue-100 rounded-xl">
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              className="h-7 w-7 text-blue-600"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2"
+                                d="M12 4v16m8-8H4"
+                              />
+                            </svg>
+                          </div>
+                          <div className="flex flex-col flex-1">
+                            <span className="font-semibold text-sm text-gray-800 truncate max-w-[220px]">
+                              {m.text.split("/").pop()}
+                            </span>
+                            <a
+                              href={m.text}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-blue-600 hover:underline"
+                            >
+                              Download File
+                            </a>
+                          </div>
                         </div>
                       )}
                       <div className="mt-2 text-right text-xs opacity-60">{m.time}</div>
