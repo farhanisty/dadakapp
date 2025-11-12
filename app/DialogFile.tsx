@@ -2,9 +2,9 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { useRef, useState } from "react";
-import { Upload, Loader2, File } from "lucide-react";
+import { Upload, Loader2, File as FileIcon } from "lucide-react";
 
-export const DialogFile = ({ sendMessage }: any) => {
+export const DialogFile = ({ sendMessage }: { sendMessage: (content: string, type: string) => void }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -38,7 +38,11 @@ export const DialogFile = ({ sendMessage }: any) => {
       if (!res.ok) throw new Error("Gagal mengenkripsi file");
 
       const data = await res.json();
-      sendMessage(data.fileUrl, "FILE");
+
+      if (!data.success) throw new Error(data.error || "Encrypt gagal");
+
+      // Kirim pesan FILE ke chat (gunakan public URL hasil upload)
+      sendMessage(data.url, "FILE");
 
       // reset
       setFile(null);
@@ -67,14 +71,13 @@ export const DialogFile = ({ sendMessage }: any) => {
           </Dialog.Title>
 
           <div className="flex flex-col items-center gap-4">
-            {/* Tombol Upload */}
             <button
               onClick={handleClick}
               className="flex flex-col items-center justify-center w-44 h-44 rounded-2xl border-2 border-dashed border-gray-400 hover:border-emerald-500 hover:bg-emerald-50 transition cursor-pointer"
             >
               {file ? (
                 <>
-                  <File size={40} className="text-emerald-600" />
+                  <FileIcon size={40} className="text-emerald-600" />
                   <span className="text-sm text-gray-700 mt-2">{file.name}</span>
                 </>
               ) : (
@@ -93,7 +96,6 @@ export const DialogFile = ({ sendMessage }: any) => {
             />
           </div>
 
-          {/* Tombol Kirim */}
           <div className="mt-6 flex justify-end">
             <button
               onClick={handleUpload}
@@ -109,4 +111,3 @@ export const DialogFile = ({ sendMessage }: any) => {
     </Dialog.Root>
   );
 };
-

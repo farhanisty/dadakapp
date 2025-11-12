@@ -1,64 +1,71 @@
+// app/api/file/chacha/encrypt/route.ts
 import { NextResponse } from "next/server";
 import { supabase } from "@/config/supabase";
-import { randomUUID, createCipheriv, randomBytes } from "crypto";
+import crypto from "crypto";
+
+const BUCKET = process.env.SUPABASE_BUCKET ?? "dadakapp-files";
+
+const CHACHA_KEY = process.env.CHACHA_KEY;
+if (!CHACHA_KEY) {
+  console.warn("CHACHA_KEY not set in .env");
+}
+
+function getKeyBuffer(): Buffer {
+  if (!CHACHA_KEY) throw new Error("CHACHA_KEY not configured");
+  const b = Buffer.from(CHACHA_KEY, "utf8");
+  if (b.length !== 32) {
+    throw new Error("CHACHA_KEY must be exactly 32 bytes long");
+  }
+  return b;
+}
 
 export async function POST(req: Request) {
   try {
-    // ambil data dari form
-    const formData = await req.formData();
-    const file = formData.get("file") as File;
+    const form = await req.formData();
+    const file = form.get("file") as File | null;
 
     if (!file) {
-      return NextResponse.json({ error: "File tidak ditemukan" }, { status: 400 });
+      return NextResponse.json({ success: false, error: "file is required" }, { status: 400 });
     }
 
-    // baca buffer file
     const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
+    const fileBuffer = Buffer.from(arrayBuffer);
 
-    // 🔐 Setup ChaCha20 encryption
-    // key 32 byte, nonce 12 byte
-    const key = randomBytes(32);
-    const nonce = randomBytes(12);
+    const key = getKeyBuffer();
 
-    // Buat cipher ChaCha20
-    const cipher = createCipheriv("chacha20-poly1305", key, nonce, { authTagLength: 16 });
+    const nonce = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("chacha20-poly1305", key, nonce, { authTagLength: 16 });
 
-    const encrypted = Buffer.concat([cipher.update(buffer), cipher.final()]);
-    const authTag = cipher.getAuthTag();
+    const encrypted = Buffer.concat([cipher.update(fileBuffer), cipher.final()]);
+    const tag = cipher.getAuthTag(); // 16 bytes
 
-    // Gabungkan nonce + tag + ciphertext
-    const encryptedFile = Buffer.concat([nonce, authTag, encrypted]);
+    const finalBuffer = Buffer.concat([nonce, tag, encrypted]);
 
-    // upload ke supabase storage
-    const fileName = `${randomUUID()}-${file.name}.enc`;
-    const bucket = "dadakapp-files"; // ⚠️ ganti sesuai nama bucket kamu di Supabase
+    const filename = `${Date.now()}_${file.name}.enc`;
+    const path = `encrypted/${filename}`;
 
     const { data, error } = await supabase.storage
-      .from(bucket)
-      .upload(fileName, encryptedFile, {
+      .from(BUCKET)
+      .upload(path, finalBuffer, {
         contentType: "application/octet-stream",
         upsert: false,
       });
 
     if (error) {
-      console.error(error);
-      return NextResponse.json({ error: "Gagal upload ke Supabase" }, { status: 500 });
+      console.error("Supabase upload error:", error);
+      return NextResponse.json({ success: false, error: error.message }, { status: 500 });
     }
 
-    // dapatkan URL publik
-    const { data: publicUrlData } = supabase.storage.from(bucket).getPublicUrl(data.path);
+    const { data: publicUrlData } = supabase.storage.from(BUCKET).getPublicUrl(path);
 
-    // biasanya kunci enkripsi tidak disimpan di sini
-    // tapi untuk demo, kita kirimkan base64-nya agar bisa di-decrypt nanti
     return NextResponse.json({
       success: true,
-      fileUrl: publicUrlData.publicUrl,
-      key: key.toString("base64"),
+      url: publicUrlData.publicUrl,
+      path,
+      fileName: file.name,
     });
   } catch (err: any) {
-    console.error("❌ Error encrypt file:", err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    console.error("Encrypt route error:", err);
+    return NextResponse.json({ success: false, error: err.message || "Server error" }, { status: 500 });
   }
 }
-

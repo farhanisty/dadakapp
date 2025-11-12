@@ -261,6 +261,9 @@ export default function ChatPage() {
                   <div key={m.id} className={`flex ${m.fromMe ? "justify-end" : "justify-start"}`}>
                     <div className={`max-w-[70%] relative rounded-xl px-4 py-2 text-sm ${m.fromMe ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-800"}`}>
                       <div className={`absolute ${m.fromMe ? "-right-2" : "-left-2"} top-2 h-4 w-4 rotate-45 ${m.fromMe ? "bg-blue-600" : "bg-gray-100"}`} />
+                      {m.messageType === "TEXT" && (
+                        <div>{m.text}</div>
+                      )}
                       {m.messageType === "IMAGE" && (
                         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mt-2">
                           <img
@@ -307,14 +310,30 @@ export default function ChatPage() {
                             <span className="font-semibold text-sm text-gray-800 truncate max-w-[220px]">
                               {m.text.split("/").pop()}
                             </span>
-                            <a
-                              href={m.text}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                            <button
+                              onClick={async () => {
+                                try {
+                                  const res = await fetch(`/api/file/decrypt?fileUrl=${encodeURIComponent(m.text)}`);
+                                  if (!res.ok) throw new Error("Gagal mendownload file");
+
+                                  const blob = await res.blob();
+                                  const url = window.URL.createObjectURL(blob);
+                                  const a = document.createElement("a");
+                                  a.href = url;
+                                  a.download = m.text.split("/").pop() || "file";
+                                  document.body.appendChild(a);
+                                  a.click();
+                                  a.remove();
+                                  window.URL.revokeObjectURL(url);
+                                } catch (err) {
+                                  console.error(err);
+                                  alert("Gagal mendownload file");
+                                }
+                              }}
                               className="text-xs text-blue-600 hover:underline"
                             >
                               Download File
-                            </a>
+                            </button>
                           </div>
                         </div>
                       )}
