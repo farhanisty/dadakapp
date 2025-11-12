@@ -36,7 +36,7 @@ export default function ChatPage() {
   const [loadingUser, setLoadingUser] = useState(true)
   const [input, setInput] = useState("")
   const [activeChatId, setActiveChatId] = useState<string | null>(null)
-  const [receiver, setReceiver] = useState<User | null>(null)
+  const receiverRef = useRef<User | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const socketRef = useRef<any>(null)
   const [revealedMessages, setRevealedMessages] = useState<Record<string, string>>({})
@@ -79,6 +79,8 @@ export default function ChatPage() {
       socket.emit("join", currentUser.id);
 
       socket.on("receive_message", (msg: any) => {
+        if (receiverRef.current === null || msg.senderId !== receiverRef.current.id) return
+
         const formatted: Message = {
           id: msg.id,
           fromMe: msg.senderId === currentUser.id,
@@ -114,7 +116,7 @@ export default function ChatPage() {
 
     socket.emit("send_message", {
       senderId: currentUser?.id,
-      receiverId: receiver?.id,
+      receiverId: receiverRef.current?.id,
       content: messageText,
       messageType,
       chatId: activeChatId,
@@ -131,7 +133,7 @@ export default function ChatPage() {
 
   const startChat = async (receiverId: string) => {
     const friend = await getUserById(receiverId);
-    setReceiver(friend);
+    receiverRef.current = friend;
 
     const res = await fetch("/api/chat/get-or-create", {
       method: "POST",
@@ -213,7 +215,7 @@ export default function ChatPage() {
             {users.map((user) => (
               <div
                 key={user.id}
-                className={`cursor-pointer flex items-center gap-3 rounded-lg p-2 ${user.id === receiver?.id ? "bg-red-200" : "hover:bg-gray-50"}`}
+                className={`cursor-pointer flex items-center gap-3 rounded-lg p-2 ${user.id === receiverRef.current?.id ? "bg-red-200" : "hover:bg-gray-50"}`}
                 onClick={() => startChat(user.id)}
               >
                 <div className={`h-12 w-12 flex-none rounded-full bg-gradient-to-br ${randomGradient()} p-0.5`}>
@@ -235,7 +237,7 @@ export default function ChatPage() {
 
         {/* Chat Area */}
         <main className="col-span-12 rounded-2xl bg-white shadow-md md:col-span-9 md:col-start-4 flex flex-col">
-          {receiver === null ? (
+          {receiverRef.current === null ? (
             <section className="flex w-full h-full justify-center items-center flex-col gap-4 items-center">
               <h1 className="text-blue-600 font-bold text-5xl">DadakApp</h1>
               <h2 className="text-gray-600 font-semibold">Kriptografi Menyenangkan</h2>
@@ -246,11 +248,11 @@ export default function ChatPage() {
                 <div className="flex items-center gap-3">
                   <div className="h-12 w-12 flex-none rounded-full bg-gradient-to-br from-green-400 to-teal-500 p-0.5">
                     <div className="h-full w-full rounded-full bg-white/10 flex items-center justify-center text-white font-semibold">
-                      {generateShortName(receiver.name)}
+                      {generateShortName(receiverRef.current.name)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-sm text-black font-semibold">{receiver.name}</div>
+                    <div className="text-sm text-black font-semibold">{receiverRef.current.name}</div>
                     <div className="text-xs text-gray-500">online</div>
                   </div>
                 </div>
@@ -345,8 +347,8 @@ export default function ChatPage() {
 
               <div className="border-t p-4">
                 <div className="flex items-center gap-3">
-                  <DialogStegano currentId={currentUser.id} receiverId={receiver.id} chatId={activeChatId} sendMessage={sendMessage} />
-                  <DialogFile currentId={currentUser.id} receiverId={receiver.id} chatId={activeChatId} sendMessage={sendMessage} />
+                  <DialogStegano currentId={currentUser.id} receiverId={receiverRef.current?.id} chatId={activeChatId} sendMessage={sendMessage} />
+                  <DialogFile currentId={currentUser.id} receiverId={receiverRef.current?.id} chatId={activeChatId} sendMessage={sendMessage} />
                   <input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
