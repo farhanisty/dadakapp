@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client"
 import { isLogin } from "@/lib/auth";
 import { DialogStegano } from "./DialogStegano";
+import { DialogFile } from "./DialogFile";
 
 interface Message {
   id: string;
@@ -288,6 +289,7 @@ export default function ChatPage() {
               <div className="border-t p-4">
                 <div className="flex items-center gap-3">
                   <DialogStegano currentId={currentUser.id} receiverId={receiver.id} chatId={activeChatId} sendMessage={sendMessage} />
+                  <DialogFile currentId={currentUser.id} receiverId={receiver.id} chatId={activeChatId} sendMessage={sendMessage} />
                   <input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
